@@ -7,6 +7,7 @@ import EmergencyBar from "./components/EmergencyBar";
 import MobileRouteSelector from "./components/MobileRouteSelector";
 import { SafeRoutePage, NearbyPlacesPage, SettingsPage } from "./components/SubPages";
 import { Menu } from "lucide-react";
+import { reverseGeocode } from "./services/geocode";
 
 export default function App() {
   const [currentView, setCurrentView] = useState("dashboard");
@@ -50,20 +51,28 @@ export default function App() {
     }
   };
 
-  const handlePickLocation = ({ mode, lat, lng }) => {
-    const label = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-
+  const handlePickLocation = async ({ mode, lat, lng }) => {
+    // Show temporary coordinates while fetching
+    const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    
     if (mode === "start") {
       setStartCoords({ lat, lng });
-      setStartQuery(label);
-    }
-
-    if (mode === "end") {
+      setStartQuery(tempLabel);
+    } else if (mode === "end") {
       setEndCoords({ lat, lng });
-      setEndQuery(label);
+      setEndQuery(tempLabel);
     }
-
+    
     setPickMode(null);
+
+    // Fetch actual address name
+    const addressName = await reverseGeocode(lat, lng);
+    
+    if (mode === "start") {
+      setStartQuery(addressName);
+    } else if (mode === "end") {
+      setEndQuery(addressName);
+    }
   };
 
   // Location Detection
@@ -73,12 +82,16 @@ export default function App() {
     // 1. Try Browser GPS
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setStartCoords(coords);
-          setStartQuery("Current Location");
+          setStartQuery("Locating...");
           setIsAppLoading(false);
           if (isManual) setRequestId(prev => prev + 1);
+          
+          // Get actual address
+          const address = await reverseGeocode(coords.lat, coords.lng);
+          setStartQuery(address);
         },
         async () => {
           // 2. Fallback to IP-based location
@@ -87,7 +100,9 @@ export default function App() {
             const data = await res.json();
             if (data.latitude && data.longitude) {
               setStartCoords({ lat: data.latitude, lng: data.longitude });
-              setStartQuery("Current Location");
+              setStartQuery("Locating...");
+              const address = await reverseGeocode(data.latitude, data.longitude);
+              setStartQuery(address);
             }
           } catch (err) {
             console.log("IP Location failed", err);
@@ -95,7 +110,7 @@ export default function App() {
             setIsAppLoading(false);
           }
         },
-        { enableHighAccuracy: true, timeout: 5000 }
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
       );
     } else {
       setIsAppLoading(false);
