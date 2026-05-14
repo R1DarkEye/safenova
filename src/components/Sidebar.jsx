@@ -17,7 +17,7 @@ export default function Sidebar({ activeView, onViewChange, onMobileClose }) {
 
   return (
     <div
-      className={`bg-white dark:bg-slate-900 h-full md:rounded-3xl shadow-lg transition-all duration-300 relative flex flex-col border-r md:border-none border-gray-100 dark:border-slate-800 ${
+      className={`bg-white dark:bg-slate-900 h-full md:rounded-3xl shadow-lg transition-all duration-300 relative flex flex-col border-r md:border-none border-gray-100 dark:border-slate-800 overflow-y-auto no-scrollbar ${
         isCollapsed ? "md:w-24 items-center p-3" : "md:w-64 p-6"
       } w-64`}
     >
@@ -90,7 +90,7 @@ export default function Sidebar({ activeView, onViewChange, onMobileClose }) {
              <ShieldCheck className="text-white" size={28} />
           </div>
           <p className="text-sm font-bold text-violet-900 dark:text-white mb-1">AI Guardian</p>
-          <p className="text-[11px] leading-relaxed text-violet-600 dark:text-gray-400">Version 1.6: Multi-server safety API routing enabled.</p>
+          <p className="text-[11px] leading-relaxed text-violet-600 dark:text-gray-400">v1.6: Multi-server routing active.</p>
         </div>
       )}
     </div>

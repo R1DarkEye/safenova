@@ -236,7 +236,7 @@ export default function App() {
 
             {/* Mobile Right Panel Bottom Sheet/Overlay */}
             {showRightPanel && (
-              <div className="lg:hidden absolute inset-0 z-[1300] flex flex-col">
+              <div className="lg:hidden absolute inset-0 z-[1050] flex flex-col">
                 <div 
                   className="flex-1 bg-black/20" 
                   onClick={() => setShowRightPanel(false)}
