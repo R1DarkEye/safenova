@@ -404,19 +404,6 @@ export default function MapView({
           return;
         }
 
-        let placesSummary = { police: 0, hospital: 0 };
-
-        try {
-          const placesData = await getNearbyPlaces(start.lat, start.lng);
-          placesSummary = summarizePlaces(placesData, start.lat, start.lng);
-        } catch (error) {
-          console.log("Places lookup error", error);
-        }
-
-        if (onPlacesUpdate) {
-          onPlacesUpdate(placesSummary);
-        }
-
         const uniqueRoutes = [];
         const seenKeys = new Set();
 
@@ -427,6 +414,35 @@ export default function MapView({
             uniqueRoutes.push(route);
           }
         });
+
+        let placesSummary = { police: [], hospitals: [] };
+
+        try {
+          let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+          uniqueRoutes.forEach(r => {
+            if (r.geometry && r.geometry.coordinates) {
+              r.geometry.coordinates.forEach(([lng, lat]) => {
+                minLat = Math.min(minLat, lat);
+                maxLat = Math.max(maxLat, lat);
+                minLng = Math.min(minLng, lng);
+                maxLng = Math.max(maxLng, lng);
+              });
+            }
+          });
+
+          // Add a ~2km buffer around the route
+          minLat -= 0.02; maxLat += 0.02;
+          minLng -= 0.02; maxLng += 0.02;
+
+          const placesData = await getNearbyPlaces(minLat, minLng, maxLat, maxLng);
+          placesSummary = summarizePlaces(placesData, start.lat, start.lng);
+        } catch (error) {
+          console.log("Places lookup error", error);
+        }
+
+        if (onPlacesUpdate) {
+          onPlacesUpdate(placesSummary);
+        }
 
         const metricsList = uniqueRoutes.map((route) =>
           getRouteMetrics(route)
