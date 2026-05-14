@@ -2,7 +2,11 @@ import { useState } from "react";
 import {
   LayoutDashboard,
   Shield,
+  ShieldCheck,
   MapPin,
+  History,
+  Star,
+  Map as MapIcon,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -77,10 +81,16 @@ export default function Sidebar({ activeView, onViewChange, onMobileClose }) {
       </nav>
 
       {!isCollapsed && (
-        <div className="mt-auto bg-violet-50 dark:bg-slate-800/50 border border-violet-100 dark:border-slate-800 rounded-3xl p-5">
-          <div className="h-16 w-16 rounded-full bg-violet-500 mb-4 shadow-lg shadow-violet-200 dark:shadow-none"></div>
-          <p className="text-sm font-bold text-violet-900 dark:text-white">AI Protection</p>
-          <p className="text-xs text-violet-600 dark:text-gray-400">Always with you, every step.</p>
+        <div className="mt-auto bg-violet-50 dark:bg-slate-800/50 border border-violet-100 dark:border-slate-800 rounded-3xl p-5 relative overflow-hidden group">
+          <div className="absolute top-3 right-3 flex items-center gap-1.5">
+            <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div>
+            <span className="text-[10px] font-bold text-green-600 dark:text-green-400 uppercase tracking-tighter">Active</span>
+          </div>
+          <div className="h-14 w-14 rounded-2xl bg-violet-500 mb-4 flex items-center justify-center shadow-lg shadow-violet-200 dark:shadow-none group-hover:rotate-12 transition-transform">
+             <ShieldCheck className="text-white" size={28} />
+          </div>
+          <p className="text-sm font-bold text-violet-900 dark:text-white mb-1">AI Guardian</p>
+          <p className="text-[11px] leading-relaxed text-violet-600 dark:text-gray-400">Real-time safety monitoring and route optimization enabled.</p>
         </div>
       )}
     </div>

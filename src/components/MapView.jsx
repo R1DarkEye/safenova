@@ -13,6 +13,69 @@ import "leaflet/dist/leaflet.css";
 import { geocodePlace } from "../services/geocode";
 import { getRoute } from "../services/routing";
 import { getNearbyPlaces } from "../services/places";
+import { Locate } from "lucide-react";
+
+function LocateControl({ onLocate }) {
+  const map = useMap();
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleLocate = () => {
+    setIsLocating(true);
+
+    const fallbackToIP = async () => {
+      try {
+        const res = await fetch("https://ipapi.co/json/");
+        const data = await res.json();
+        if (data.latitude && data.longitude) {
+          const coords = { lat: data.latitude, lng: data.longitude };
+          map.flyTo([coords.lat, coords.lng], 15);
+          if (onLocate) onLocate(coords);
+        } else {
+          alert("Location could not be determined.");
+        }
+      } catch (err) {
+        alert("Location blocked. Please use HTTPS or check permissions.");
+      } finally {
+        setIsLocating(false);
+      }
+    };
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          map.flyTo([coords.lat, coords.lng], 16);
+          if (onLocate) onLocate(coords);
+          setIsLocating(false);
+        },
+        () => {
+          // Native failed (e.g. HTTP on local network mobile test)
+          fallbackToIP();
+        },
+        { timeout: 5000, enableHighAccuracy: true }
+      );
+    } else {
+      fallbackToIP();
+    }
+  };
+
+  return (
+    <div className="leaflet-bottom leaflet-right">
+      <div className="leaflet-control leaflet-bar mb-6 mr-4 border-none !shadow-xl">
+        <button 
+          onClick={(e) => {
+            e.preventDefault();
+            handleLocate();
+          }}
+          className={`flex items-center justify-center h-12 w-12 bg-white dark:bg-slate-800 rounded-2xl hover:bg-gray-50 dark:hover:bg-slate-700 transition-all border border-gray-100 dark:border-slate-700 ${isLocating ? 'animate-pulse text-violet-500' : 'text-gray-700 dark:text-gray-300'}`}
+          title="Find my location"
+        >
+          <Locate size={24} className={isLocating ? 'animate-spin-slow' : ''} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const startIcon = new L.Icon({
   iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png",
@@ -223,7 +286,10 @@ export default function MapView({
   onSafetyUpdate,
   onPlacesUpdate,
   onRoutesUpdate,
-  isDarkMode
+  isDarkMode,
+  selectedRouteKey,
+  onSelectRoute,
+  onRoutingStateChange,
 }) {
   const [position, setPosition] = useState(DEFAULT_POSITION);
   const [routeLines, setRouteLines] = useState({
@@ -260,6 +326,7 @@ export default function MapView({
 
     const runRouting = async () => {
       try {
+        if (onRoutingStateChange) onRoutingStateChange(true);
         const startPromise = startCoords
           ? Promise.resolve({
               lat: startCoords.lat,
@@ -439,6 +506,8 @@ export default function MapView({
         }
       } catch (error) {
         console.log("Routing error", error);
+      } finally {
+        if (onRoutingStateChange) onRoutingStateChange(false);
       }
     };
 
@@ -447,14 +516,8 @@ export default function MapView({
     return () => {
       isActive = false;
     };
-  }, [
-    requestId,
-    startQuery,
-    endQuery,
-    onSafetyUpdate,
-    onPlacesUpdate,
-    onRoutesUpdate,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
 
   return (
     <MapContainer
@@ -467,6 +530,7 @@ export default function MapView({
         pickMode={pickMode}
         onPickLocation={onPickLocation}
       />
+      <LocateControl onLocate={(coords) => onPickLocation({ mode: 'start', ...coords })} />
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -488,28 +552,49 @@ export default function MapView({
       {routeLines.risky.length > 0 && (
         <Polyline
           positions={routeLines.risky}
-          pathOptions={{ color: ROUTE_COLORS.risky, weight: 5, opacity: 0.7 }}
+          eventHandlers={{ click: () => onSelectRoute('risky') }}
+          pathOptions={{ 
+            color: ROUTE_COLORS.risky, 
+            weight: selectedRouteKey === 'risky' ? 6 : 3, 
+            opacity: selectedRouteKey === 'risky' ? 1 : 0.3,
+            dashArray: selectedRouteKey === 'risky' ? '0' : '5, 10'
+          }}
         />
       )}
 
       {routeLines.balanced.length > 0 && (
         <Polyline
           positions={routeLines.balanced}
-          pathOptions={{ color: ROUTE_COLORS.balanced, weight: 6, opacity: 0.8 }}
+          eventHandlers={{ click: () => onSelectRoute('balanced') }}
+          pathOptions={{ 
+            color: ROUTE_COLORS.balanced, 
+            weight: selectedRouteKey === 'balanced' ? 6 : 4, 
+            opacity: selectedRouteKey === 'balanced' ? 1 : 0.3 
+          }}
         />
       )}
 
       {routeLines.shortest.length > 0 && (
         <Polyline
           positions={routeLines.shortest}
-          pathOptions={{ color: ROUTE_COLORS.shortest, weight: 6, opacity: 0.9 }}
+          eventHandlers={{ click: () => onSelectRoute('shortest') }}
+          pathOptions={{ 
+            color: ROUTE_COLORS.shortest, 
+            weight: selectedRouteKey === 'shortest' ? 6 : 4, 
+            opacity: selectedRouteKey === 'shortest' ? 1 : 0.3 
+          }}
         />
       )}
 
       {routeLines.safest.length > 0 && (
         <Polyline
           positions={routeLines.safest}
-          pathOptions={{ color: ROUTE_COLORS.safest, weight: 7 }}
+          eventHandlers={{ click: () => onSelectRoute('safest') }}
+          pathOptions={{ 
+            color: ROUTE_COLORS.safest, 
+            weight: selectedRouteKey === 'safest' ? 6 : 4,
+            opacity: selectedRouteKey === 'safest' ? 1 : 0.4
+          }}
         />
       )}
     </MapContainer>

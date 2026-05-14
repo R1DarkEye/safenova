@@ -21,6 +21,8 @@ export default function App() {
   const [endCoords, setEndCoords] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showRightPanel, setShowRightPanel] = useState(false);
+  const [selectedRouteKey, setSelectedRouteKey] = useState("safest");
+  const [isRouting, setIsRouting] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return localStorage.getItem("safenova_darkmode") === "true";
   });
@@ -64,34 +66,43 @@ export default function App() {
     setPickMode(null);
   };
 
-  // Initial Location Detection
-  useEffect(() => {
-    const detectLocation = async () => {
-      // 1. Try Browser GPS
-      if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            setStartCoords(coords);
-            setStartQuery("Current Location");
-          },
-          async () => {
-            // 2. Fallback to IP-based location
-            try {
-              const res = await fetch("https://ipapi.co/json/");
-              const data = await res.json();
-              if (data.latitude && data.longitude) {
-                setStartCoords({ lat: data.latitude, lng: data.longitude });
-                setStartQuery("Current Location");
-              }
-            } catch (err) {
-              console.log("IP Location failed", err);
+  // Location Detection
+  const [isAppLoading, setIsAppLoading] = useState(true);
+
+  const detectLocation = async (isManual = false) => {
+    // 1. Try Browser GPS
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setStartCoords(coords);
+          setStartQuery("Current Location");
+          setIsAppLoading(false);
+          if (isManual) setRequestId(prev => prev + 1);
+        },
+        async () => {
+          // 2. Fallback to IP-based location
+          try {
+            const res = await fetch("https://ipapi.co/json/");
+            const data = await res.json();
+            if (data.latitude && data.longitude) {
+              setStartCoords({ lat: data.latitude, lng: data.longitude });
+              setStartQuery("Current Location");
             }
+          } catch (err) {
+            console.log("IP Location failed", err);
+          } finally {
+            setIsAppLoading(false);
           }
-        );
-      }
-    };
-    
+        },
+        { enableHighAccuracy: true, timeout: 5000 }
+      );
+    } else {
+      setIsAppLoading(false);
+    }
+  };
+
+  useEffect(() => {
     detectLocation();
   }, []);
 
@@ -199,6 +210,9 @@ export default function App() {
                 onSafetyUpdate={setSafetyScore}
                 onPlacesUpdate={setPlacesSummary}
                 isDarkMode={isDarkMode}
+                selectedRouteKey={selectedRouteKey}
+                onSelectRoute={setSelectedRouteKey}
+                onRoutingStateChange={setIsRouting}
                 onRoutesUpdate={(routes) => {
                   setRouteSummaries(routes);
                   if (window.innerWidth < 1024 && routes.length > 0) {
@@ -211,9 +225,12 @@ export default function App() {
             {/* Desktop Right Panel */}
             <div className="hidden lg:block h-full">
               <RightPanel
-                safetyScore={safetyScore}
+                safetyScore={routeSummaries.find(r => r.key === selectedRouteKey)?.score || safetyScore}
                 placesSummary={placesSummary}
                 routeSummaries={routeSummaries}
+                selectedRouteKey={selectedRouteKey}
+                onSelectRoute={setSelectedRouteKey}
+                isRouting={isRouting}
               />
             </div>
 
@@ -228,9 +245,12 @@ export default function App() {
                   <div className="h-1.5 w-12 bg-gray-300 rounded-full mx-auto my-3 shrink-0" />
                   <div className="overflow-y-auto px-4 pb-10">
                     <RightPanel
-                      safetyScore={safetyScore}
+                      safetyScore={routeSummaries.find(r => r.key === selectedRouteKey)?.score || safetyScore}
                       placesSummary={placesSummary}
                       routeSummaries={routeSummaries}
+                      selectedRouteKey={selectedRouteKey}
+                      onSelectRoute={setSelectedRouteKey}
+                      isRouting={isRouting}
                       isMobile
                     />
                   </div>
@@ -241,6 +261,21 @@ export default function App() {
         );
     }
   };
+
+  if (isAppLoading) {
+    return (
+      <div className={`h-screen w-full flex flex-col items-center justify-center transition-colors duration-500 ${isDarkMode ? 'bg-[#0f0a19]' : 'bg-[#f7f4ff]'}`}>
+        <div className="relative flex items-center justify-center animate-pulse">
+          <div className="absolute inset-0 bg-violet-500 blur-[50px] opacity-20 dark:opacity-40 rounded-full h-32 w-32"></div>
+          <div className="h-24 w-24 bg-gradient-to-tr from-violet-600 to-indigo-500 rounded-3xl shadow-2xl flex items-center justify-center relative z-10 animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+        </div>
+        <h1 className="text-3xl font-bold mt-8 text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-indigo-500 dark:from-violet-400 dark:to-indigo-300">SafeNova</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 tracking-widest uppercase mt-3 font-semibold">Initializing Guardian Protocol...</p>
+      </div>
+    );
+  }
 
   return (
     <div className={`h-screen w-full ${isDarkMode ? 'dark' : ''} bg-[#f7f4ff] dark:bg-[#0f0a19] flex flex-col md:flex-row p-0 md:p-4 gap-0 md:gap-4 overflow-hidden transition-colors duration-300`}>
@@ -268,19 +303,20 @@ export default function App() {
 
       <div className="flex-1 flex flex-col gap-2 md:gap-4 p-2 md:p-0 h-full overflow-hidden">
         {currentView === "dashboard" ? (
-          <TopBar
-            startQuery={startQuery}
-            endQuery={endQuery}
-            startCoords={startCoords}
-            endCoords={endCoords}
-            pickMode={pickMode}
-            onPickModeChange={setPickMode}
-            onStartChange={handleStartChange}
-            onEndChange={handleEndChange}
-            onSearch={handleSearch}
-            onMenuToggle={() => setIsMobileMenuOpen(true)}
-            onShowDetails={() => setShowRightPanel(!showRightPanel)}
-          />
+            <TopBar
+              startQuery={startQuery}
+              endQuery={endQuery}
+              startCoords={startCoords}
+              endCoords={endCoords}
+              pickMode={pickMode}
+              onPickModeChange={setPickMode}
+              onStartChange={handleStartChange}
+              onEndChange={handleEndChange}
+              onSearch={handleSearch}
+              onLocate={() => detectLocation(true)}
+              onMenuToggle={() => setIsMobileMenuOpen(true)}
+              onShowDetails={() => setShowRightPanel(!showRightPanel)}
+            />
         ) : (
           <div className="md:hidden bg-white dark:bg-slate-900 p-4 rounded-2xl flex items-center gap-4 shadow-sm border border-transparent dark:border-slate-800">
             <button onClick={() => setIsMobileMenuOpen(true)}>

@@ -1,4 +1,4 @@
-import { Menu, Info, Search } from "lucide-react";
+import { Menu, Info, Search, Locate } from "lucide-react";
 import { useEffect, useState } from "react";
 import { searchPlaces } from "../services/geocode";
 
@@ -14,6 +14,7 @@ export default function TopBar({
   onStartChange,
   onEndChange,
   onSearch,
+  onLocate,
   onMenuToggle,
   onShowDetails,
 }) {
@@ -25,7 +26,7 @@ export default function TopBar({
 
   useEffect(() => {
     const trimmed = startQuery.trim();
-    if (trimmed.length < MIN_QUERY_LENGTH) {
+    if (trimmed.length < MIN_QUERY_LENGTH || trimmed === "Current Location") {
       setStartSuggestions([]);
       return;
     }
@@ -111,11 +112,21 @@ export default function TopBar({
             <input
               type="text"
               placeholder="Start location"
-              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl px-4 py-3 md:py-3.5 outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
+              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl pl-4 pr-12 py-3 md:py-3.5 outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
               value={startQuery}
               onChange={(e) => onStartChange(e.target.value)}
               onFocus={() => setActiveField("start")}
             />
+            <button 
+              onClick={(e) => {
+                e.preventDefault();
+                onLocate();
+              }}
+              title="Use current location"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-violet-500 hover:bg-violet-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+            >
+              <Locate size={18} />
+            </button>
             {activeField === "start" && startSuggestions.length > 0 && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 shadow-xl rounded-2xl z-[1000] border border-gray-100 dark:border-slate-700 overflow-hidden">
                 {startSuggestions.map((place, idx) => (

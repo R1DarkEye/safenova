@@ -65,8 +65,8 @@ export async function getRoute(start, end, options = {}) {
     const bearing = getBearing(start, end);
     const mid = getDestination(start, dist/2, bearing);
     
-    // Calculate offset distances. For very short trips, offset more so routes don't overlap immediately
-    const offsetDist = Math.max(dist * 0.4, 0.4); 
+    // Calculate offset distances. Keep it small to find parallel roads rather than huge detours.
+    const offsetDist = Math.min(dist * 0.15, 0.5); 
     
     const wp1 = getDestination(mid, offsetDist, (bearing + 90) % 360);
     const wp2 = getDestination(mid, offsetDist, (bearing - 90 + 360) % 360);
