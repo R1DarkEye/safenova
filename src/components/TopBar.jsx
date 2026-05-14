@@ -1,4 +1,4 @@
-import { Menu, Info, Search, Locate } from "lucide-react";
+import { Menu, Info, Search, Locate, Map as MapIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { searchPlaces } from "../services/geocode";
 
