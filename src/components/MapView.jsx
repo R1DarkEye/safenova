@@ -148,6 +148,13 @@ function MapClickHandler({ pickMode, onPickLocation }) {
 function summarizePlaces(data, refLat, refLng) {
   const elements = Array.isArray(data?.elements) ? data.elements : [];
   
+  // Use a Map to filter by unique OSM ID to avoid duplicates from multiple tag matches
+  const uniqueElements = new Map();
+  elements.forEach(e => {
+    if (e.id) uniqueElements.set(e.id, e);
+  });
+  const uniqueList = Array.from(uniqueElements.values());
+
   const getDist = (lat1, lon1, lat2, lon2) => {
     const R = 6371e3; // meters
     const φ1 = lat1 * Math.PI/180;
@@ -161,7 +168,7 @@ function summarizePlaces(data, refLat, refLng) {
     return R * c;
   };
 
-  const police = elements
+  const police = uniqueList
     .filter(e => e.tags?.amenity === "police")
     .map(e => {
       const lat = e.lat || e.center?.lat || 0;
@@ -174,13 +181,16 @@ function summarizePlaces(data, refLat, refLng) {
       };
     });
 
-  const hospitals = elements
-    .filter(e => e.tags?.amenity === "hospital" || e.tags?.amenity === "clinic")
+  const hospitals = uniqueList
+    .filter(e => 
+      ["hospital", "clinic", "doctors", "pharmacy"].includes(e.tags?.amenity) ||
+      ["hospital", "clinic", "doctors"].includes(e.tags?.healthcare)
+    )
     .map(e => {
       const lat = e.lat || e.center?.lat || 0;
       const lng = e.lon || e.center?.lon || 0;
       return {
-        name: e.tags.name || (e.tags.amenity === "clinic" ? "Clinic" : "Hospital"),
+        name: e.tags.name || e.tags.amenity?.charAt(0).toUpperCase() + e.tags.amenity?.slice(1) || "Medical Facility",
         lat,
         lng,
         distance: getDist(refLat, refLng, lat, lng)
