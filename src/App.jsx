@@ -301,7 +301,7 @@ export default function App() {
         />
       </div>
 
-      <div className="flex-1 flex flex-col gap-2 md:gap-4 p-2 md:p-0 h-full overflow-hidden">
+      <div className="flex-1 flex flex-col gap-0 md:gap-4 p-0 md:p-0 h-full overflow-hidden">
         {currentView === "dashboard" ? (
             <TopBar
               startQuery={startQuery}
