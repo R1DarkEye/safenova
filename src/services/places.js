@@ -22,13 +22,31 @@ export async function getNearbyPlaces(s, w, n, e) {
 out center;
 `;
 
-  const res = await fetch(
+  const endpoints = [
     "https://overpass-api.de/api/interpreter",
-    {
-      method: "POST",
-      body: query,
-    }
-  );
+    "https://lz4.overpass-api.de/api/interpreter",
+    "https://z.overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter"
+  ];
 
-  return await res.json();
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "data=" + encodeURIComponent(query),
+      });
+
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (err) {
+      console.warn(`Overpass API failed at ${url}:`, err);
+      // Continue to the next endpoint
+    }
+  }
+
+  throw new Error("All Overpass API endpoints failed");
 }
