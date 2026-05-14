@@ -145,26 +145,47 @@ function MapClickHandler({ pickMode, onPickLocation }) {
   return null;
 }
 
-function summarizePlaces(data) {
+function summarizePlaces(data, refLat, refLng) {
   const elements = Array.isArray(data?.elements) ? data.elements : [];
   
+  const getDist = (lat1, lon1, lat2, lon2) => {
+    const R = 6371e3; // meters
+    const φ1 = lat1 * Math.PI/180;
+    const φ2 = lat2 * Math.PI/180;
+    const Δφ = (lat2-lat1) * Math.PI/180;
+    const Δλ = (lon2-lon1) * Math.PI/180;
+    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ/2) * Math.sin(Δλ/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  };
+
   const police = elements
     .filter(e => e.tags?.amenity === "police")
-    .map(e => ({
-      name: e.tags.name || "Police Station",
-      lat: e.lat || e.center?.lat || 0,
-      lng: e.lon || e.center?.lon || 0,
-      distance: e.distance || 0
-    }));
+    .map(e => {
+      const lat = e.lat || e.center?.lat || 0;
+      const lng = e.lon || e.center?.lon || 0;
+      return {
+        name: e.tags.name || "Police Station",
+        lat,
+        lng,
+        distance: getDist(refLat, refLng, lat, lng)
+      };
+    });
 
   const hospitals = elements
-    .filter(e => e.tags?.amenity === "hospital")
-    .map(e => ({
-      name: e.tags.name || "Hospital",
-      lat: e.lat || e.center?.lat || 0,
-      lng: e.lon || e.center?.lon || 0,
-      distance: e.distance || 0
-    }));
+    .filter(e => e.tags?.amenity === "hospital" || e.tags?.amenity === "clinic")
+    .map(e => {
+      const lat = e.lat || e.center?.lat || 0;
+      const lng = e.lon || e.center?.lon || 0;
+      return {
+        name: e.tags.name || (e.tags.amenity === "clinic" ? "Clinic" : "Hospital"),
+        lat,
+        lng,
+        distance: getDist(refLat, refLng, lat, lng)
+      };
+    });
 
   return { police, hospitals };
 }
@@ -377,7 +398,7 @@ export default function MapView({
 
         try {
           const placesData = await getNearbyPlaces(start.lat, start.lng);
-          placesSummary = summarizePlaces(placesData);
+          placesSummary = summarizePlaces(placesData, start.lat, start.lng);
         } catch (error) {
           console.log("Places lookup error", error);
         }

@@ -2,10 +2,11 @@ export async function getNearbyPlaces(lat, lng) {
   const query = `
 [out:json];
 (
-  node["amenity"="police"](around:3000,${lat},${lng});
-  node["amenity"="hospital"](around:3000,${lat},${lng});
+  node["amenity"~"police|hospital|clinic"](around:3000,${lat},${lng});
+  way["amenity"~"police|hospital|clinic"](around:3000,${lat},${lng});
+  relation["amenity"~"police|hospital|clinic"](around:3000,${lat},${lng});
 );
-out;
+out center;
 `;
 
   const res = await fetch(
