@@ -98,21 +98,21 @@ export default function TopBar({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-lg p-3 md:p-4 flex flex-col gap-3 transition-colors border border-transparent dark:border-slate-800">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl md:rounded-3xl shadow-lg p-2.5 md:p-4 flex flex-col gap-2 md:gap-3 transition-colors border border-transparent dark:border-slate-800">
       <div className="flex items-center gap-2 md:gap-4">
         <button
           onClick={onMenuToggle}
-          className="md:hidden p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg"
+          className="md:hidden p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg"
         >
-          <Menu size={24} />
+          <Menu size={20} />
         </button>
 
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-4">
           <div className="relative group">
             <input
               type="text"
               placeholder="Start location"
-              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl pl-4 pr-12 py-3 md:py-3.5 outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
+              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl pl-4 pr-10 py-2.5 md:py-3.5 text-sm md:text-base outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
               value={startQuery}
               onChange={(e) => onStartChange(e.target.value)}
               onFocus={() => setActiveField("start")}
@@ -123,9 +123,9 @@ export default function TopBar({
                 onLocate();
               }}
               title="Use current location"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-violet-500 hover:bg-violet-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-violet-500 hover:bg-violet-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
-              <Locate size={18} />
+              <Locate size={16} />
             </button>
             {activeField === "start" && startSuggestions.length > 0 && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 shadow-xl rounded-2xl z-[1000] border border-gray-100 dark:border-slate-700 overflow-hidden">
@@ -146,7 +146,7 @@ export default function TopBar({
             <input
               type="text"
               placeholder="Destination"
-              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl px-4 py-3 md:py-3.5 outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
+              className="w-full bg-violet-50/50 dark:bg-slate-800 rounded-xl px-4 py-2.5 md:py-3.5 text-sm md:text-base outline-none border-2 border-transparent focus:border-violet-200 dark:focus:border-violet-900 transition-all dark:text-white"
               value={endQuery}
               onChange={(e) => onEndChange(e.target.value)}
               onFocus={() => setActiveField("end")}
@@ -181,48 +181,48 @@ export default function TopBar({
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-2 md:gap-4 overflow-x-auto no-scrollbar pb-1">
-        <div className="flex items-center gap-2 md:gap-4 shrink-0">
+      <div className="flex items-center justify-between gap-2 md:gap-4 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 md:gap-4 shrink-0">
           <button
             onClick={() => onPickModeChange(pickMode === "start" ? null : "start")}
-            className={`text-xs font-bold px-4 py-2 rounded-xl transition border ${
+            className={`text-[10px] md:text-xs font-bold px-3 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl transition border ${
               pickMode === "start"
                 ? "bg-violet-600 text-white border-violet-600"
                 : "bg-violet-50 dark:bg-slate-800 text-violet-600 dark:text-violet-400 border-transparent hover:bg-violet-100 dark:hover:bg-slate-700"
             }`}
           >
-            {startCoords ? "Start pinned" : "Pick start on map"}
+            {startCoords ? "Start pinned" : "Pick start"}
           </button>
           <button
             onClick={() => onPickModeChange(pickMode === "end" ? null : "end")}
-            className={`text-xs font-bold px-4 py-2 rounded-xl transition border ${
+            className={`text-[10px] md:text-xs font-bold px-3 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl transition border ${
               pickMode === "end"
                 ? "bg-violet-600 text-white border-violet-600"
                 : "bg-violet-50 dark:bg-slate-800 text-violet-600 dark:text-violet-400 border-transparent hover:bg-violet-100 dark:hover:bg-slate-700"
             }`}
           >
-            {endCoords ? "Destination pinned" : "Pick destination on map"}
+            {endCoords ? "Dest. pinned" : "Pick dest."}
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 md:hidden">
+        <div className="flex items-center gap-1.5 shrink-0 md:hidden">
           <button
             onClick={onShowDetails}
-            className="p-2.5 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-xl flex items-center gap-1"
+            className="p-2 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-lg flex items-center gap-1"
           >
-            <Info size={20} />
-            <span className="text-[10px] font-bold">Scores</span>
+            <Info size={18} />
+            <span className="text-[9px] font-bold uppercase">Scores</span>
           </button>
           <button
             onClick={handleSearch}
             disabled={isDisabled}
-            className={`p-2.5 rounded-xl transition ${
+            className={`p-2 rounded-lg transition ${
               isDisabled
                 ? "bg-gray-100 text-gray-400 dark:bg-slate-800 dark:text-slate-600"
-                : "bg-violet-600 text-white shadow-lg shadow-violet-200"
+                : "bg-violet-600 text-white shadow-lg"
             }`}
           >
-            <Search size={20} />
+            <Search size={18} />
           </button>
         </div>
       </div>
